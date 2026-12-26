@@ -12,6 +12,8 @@ on:
       - "scripts/release-notes.sh"
     branches:
       - main
+      # Built under tags of its own and started in a virtual machine, never as :45.
+      - x27-tv
   pull_request:
     paths:
       - "recipes/**"
@@ -36,11 +38,43 @@ jobs:
       packages: write
       id-token: write
 
+  # Starts the image in a virtual machine and checks that the TV interface comes up. The
+  # screenshots are kept with the run.
+  boot:
+    needs: main
+    if: github.server_url == 'https://github.com' && github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - uses: actions/checkout@v5
+      - name: Maximize build space
+        uses: ublue-os/remove-unwanted-software@v9
+      - name: Start it in a virtual machine
+        run: |
+          set -euo pipefail
+          sudo chmod 666 /dev/kvm
+          repo=ghcr.io/gamerx27/x27-htpc
+          tag="$(skopeo list-tags "docker://$repo" | jq -r '.Tags[]' | grep -v '^sha256-' | grep -F "${GITHUB_SHA::7}" | head -n1)"
+          echo "Testing $repo:$tag"
+          IMAGE="$repo:$tag" OUT="$PWD/boot" MEM=6000 test/check.sh
+      - name: Screenshots and logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: boot
+          path: |
+            boot/*.png
+            boot/*.txt
+          retention-days: 14
+
   # A GitHub Release per build, with what changed (scripts/release-notes.sh). The weekly
   # scheduled build is vYYYY.MM.DD; pushes and dispatches are minor releases vYYYY.MM.DD.N.
   release:
     needs: main
-    if: github.server_url == 'https://github.com' && github.event_name != 'pull_request'
+    if: github.server_url == 'https://github.com' && github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     concurrency:
       group: release

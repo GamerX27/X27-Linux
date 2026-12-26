@@ -91,7 +91,8 @@ Updating X27-HTPC in the image: push the change to its repo, then set `HTPC_COMM
 | `files/system/etc/polkit-1/rules.d/50-x27-tv.rules` | What it may do without a password |
 | `iso/x27-htpc.tmpl` | The installer's presets |
 
-Pull requests are built but not published. To start a published image in a virtual machine, on a
+Push to the `x27-tv` branch first. GitHub builds it under a tag of its own, starts it in a virtual
+machine (`test/check.sh`) and keeps screenshots with the run. `:45` is only touched by `main`. To start a published image in a virtual machine, on a
 PC with docker, KVM and about 25 GB free:
 
 ```

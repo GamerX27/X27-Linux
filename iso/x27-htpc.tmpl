@@ -8,4 +8,5 @@ append usr/share/anaconda/interactive-defaults.ks "network --bootproto=dhcp --ho
 append usr/share/anaconda/interactive-defaults.ks "rootpw --lock"
 append usr/share/anaconda/interactive-defaults.ks "user --name=tv --gecos=TV --groups=wheel --lock"
 append usr/share/anaconda/interactive-defaults.ks "firstboot --disable"
+append usr/share/anaconda/interactive-defaults.ks "bootloader --append='rhgb quiet loglevel=3 systemd.show_status=false rd.udev.log_level=3 vt.global_cursor_default=0'"
 append etc/anaconda/conf.d/90-x27-htpc.conf "[User Interface]\nhidden_spokes =\n    NetworkSpoke\n    PasswordSpoke\n    UserSpoke\n    KeyboardSpoke\n    LangsupportSpoke\n    DatetimeSpoke\n    SubscriptionSpoke"

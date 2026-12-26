@@ -2,8 +2,10 @@
 Description=X27-HTPC on the TV
 Requires=x27-tv-user.service
 After=x27-tv-user.service systemd-user-sessions.service systemd-logind.service sound.target plymouth-quit-wait.service
-After=getty@tty1.service x27-tv-rescue.service
-Conflicts=getty@tty1.service x27-tv-rescue.service
+# The login prompts for this screen, kmscon and getty, are masked in the recipe: either would take
+# it from us.
+After=x27-tv-rescue.service
+Conflicts=x27-tv-rescue.service
 # Failing over and over shows x27-tv-rescue instead of a black screen.
 StartLimitIntervalSec=180
 StartLimitBurst=5

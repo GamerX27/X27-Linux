@@ -36,7 +36,7 @@ jobs:
       # aren't released, so they skip this. Not fatal: without the artifact,
       # release-notes.sh pulls the image itself.
       - name: Package list
-        if: github.event_name != 'pull_request'
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         continue-on-error: true
         env:
           RECIPE: recipes/${{ inputs.recipe }}

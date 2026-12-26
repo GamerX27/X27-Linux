@@ -1,5 +1,5 @@
 """Talks to the virtual machine of boot.sh, from inside its container."""
-import base64, json, socket, subprocess, sys, time
+import base64, json, re, socket, subprocess, sys, time
 
 
 class Line:
@@ -46,10 +46,19 @@ elif verb == "shot":
     qmp().ask("screendump", filename="/tmp/s.ppm")
     subprocess.run(["magick", "/tmp/s.ppm", f"/o/{rest[0]}.png"], check=True)
 elif verb == "in":
-    g = Line("/run/ga")
-    pid = g.ask("guest-exec", path="/usr/bin/bash", arg=["-c", " ".join(rest)], **{"capture-output": True})["pid"]
-    while not (r := g.ask("guest-exec-status", pid=pid))["exited"]:
-        time.sleep(0.3)
-    for k in ("out-data", "err-data"):
-        print(base64.b64decode(r.get(k, "")).decode(errors="replace"), end="")
-    sys.exit(r.get("exitcode", 1))
+    c = socket.socket(socket.AF_UNIX)
+    c.settimeout(90)
+    c.connect("/run/serial")
+    # The markers are split here so that the console's echo of this line does not match them.
+    c.sendall(("\n{ " + " ".join(rest) + "\n} >/run/out 2>&1; r=$?; echo '@@''B'; base64 -w0 /run/out; echo; echo '@@''E'$r'@'\n").encode())
+    got = b""
+    while not (m := re.search(rb"@@B\s+([A-Za-z0-9+/=]*)\s+@@E(\d+)@", got)):
+        try:
+            more = c.recv(65536)
+        except TimeoutError:
+            sys.exit("no answer on the serial console")
+        if not more:
+            sys.exit("the machine is gone")
+        got += more
+    print(base64.b64decode(m[1]).decode(errors="replace"), end="")
+    sys.exit(int(m[2]))

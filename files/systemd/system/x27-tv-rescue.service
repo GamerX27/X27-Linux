@@ -1,7 +1,5 @@
 [Unit]
 Description=Help on the screen when X27-HTPC cannot start
-Conflicts=getty@tty1.service
-After=getty@tty1.service
 
 [Service]
 ExecStartPre=/usr/bin/chvt 1
