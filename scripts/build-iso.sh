@@ -3,7 +3,15 @@ set -euo pipefail
 
 REGISTRY="ghcr.io/gamerx27"
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+TEMPLATE="${REPO_ROOT}/iso/x27-htpc.tmpl"
+TEMPLATE_URL="https://git.xlabsx27.com/XlabsX27/X27-Linux/raw/branch/main/iso/x27-htpc.tmpl"
 OUT_DIR="${REPO_ROOT}/iso-out"
+# Copied out of the repo, this script works on its own: the ISO goes to the current folder, and
+# the installer's presets are downloaded.
+if [ ! -f "$TEMPLATE" ]; then
+  TEMPLATE=""
+  OUT_DIR="${PWD}/iso-out"
+fi
 MIN_FREE_GB=20
 INSTALLER_IMAGE="ghcr.io/jasonn3/build-container-installer:v1.5.0"
 
@@ -162,6 +170,18 @@ mkdir -p "$OUT_DIR"
 echo "Removing old files in ${OUT_DIR}"
 sudo find "$OUT_DIR" -mindepth 1 -maxdepth 1 -exec rm -rf {} +
 
+# The installer's presets, in the one folder the builder can see.
+if [ -n "$TEMPLATE" ]; then
+  cat "$TEMPLATE" | sudo tee "${OUT_DIR}/x27-htpc.tmpl" >/dev/null
+else
+  echo "Downloading the installer presets"
+  curl -fsSL "$TEMPLATE_URL" | sudo tee "${OUT_DIR}/x27-htpc.tmpl" >/dev/null
+fi
+if ! sudo grep -q interactive-defaults.ks "${OUT_DIR}/x27-htpc.tmpl"; then
+  echo "The installer presets (x27-htpc.tmpl) could not be read." >&2
+  exit 1
+fi
+
 AVAIL_GB=$(( $(df --output=avail -k "$OUT_DIR" | tail -n1) / 1024 / 1024 ))
 if [ "$AVAIL_GB" -lt "$MIN_FREE_GB" ]; then
   echo "WARNING: only ${AVAIL_GB}GB free at ${OUT_DIR}, ${MIN_FREE_GB}GB+ recommended."
@@ -175,12 +195,11 @@ echo "Building ${ISO_NAME} from ${IMAGE_REF}"
 sudo docker run --rm --privileged --network host \
   -v "${OUT_DIR}:/build-container-installer/build" \
   -v dnf-cache:/cache/dnf/ \
-  -v "${REPO_ROOT}/iso:/iso-templates:ro,z" \
   "${INSTALLER_IMAGE}" \
   "VARIANT=${VARIANT}" \
   "ISO_NAME=build/${ISO_NAME}" \
   DNF_CACHE=/cache/dnf \
-  ADDITIONAL_TEMPLATES=/iso-templates/x27-htpc.tmpl \
+  ADDITIONAL_TEMPLATES=/build-container-installer/build/x27-htpc.tmpl \
   WEB_UI=false \
   "IMAGE_NAME=${IMAGE}" \
   "IMAGE_REPO=${REGISTRY}" \
@@ -188,7 +207,7 @@ sudo docker run --rm --privileged --network host \
   VERSION=45
 cd "$OUT_DIR"
 sudo chown "$(id -un):$(id -gn)" "$ISO_NAME"
-sudo rm -f "${ISO_NAME}-CHECKSUM"
+sudo rm -f "${ISO_NAME}-CHECKSUM" x27-htpc.tmpl
 
 echo "Generating checksum"
 sha256sum "$ISO_NAME" > "${ISO_NAME}.sha256sum"

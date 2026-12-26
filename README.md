@@ -111,4 +111,5 @@ Actions is turned off on the Forgejo mirror.
 
 Needs docker, sudo and about 20 GB. It makes `iso-out/x27-htpc.iso` from the published image;
 `--usb` also writes it to a USB drive you pick, erasing it. `--tag` is the tag the installed system follows,
-`45` unless you say otherwise. The `build-iso` workflow does the same on GitHub.
+`45` unless you say otherwise. A copy of the script outside this repo works too, and puts `iso-out/` in
+the folder you run it from. The `build-iso` workflow does the same on GitHub.
