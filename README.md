@@ -23,8 +23,7 @@ Image: `ghcr.io/gamerx27/x27-htpc`, made from [recipe.yml](recipes/recipe.yml).
 
 ## Install
 
-1. Get the ISO from [archive.org](https://archive.org/details/x27-htpc-installer), or
-   [build it](#build-the-iso), and write it to a USB stick.
+1. [Build the ISO](#build-the-iso) and write it to a USB stick.
 2. Start the PC from it, with a keyboard or mouse connected. Choose the disk and begin.
    **Everything on that disk is erased.**
 3. Restart. From here on the remote is enough: setup goes through remote, network, picture,
@@ -113,4 +112,5 @@ Actions is turned off on the Forgejo mirror.
 Needs docker, sudo and about 20 GB. It makes `iso-out/x27-htpc.iso` from the published image;
 `--usb` also writes it to a USB drive you pick, erasing it. `--tag` is the tag the installed system follows,
 `45` unless you say otherwise. A copy of the script outside this repo works too, and puts `iso-out/` in
-the folder you run it from. The `build-iso` workflow does the same on GitHub.
+the folder you run it from. The `build-iso` workflow does the same on
+GitHub: download the ISO from the run's page, signed in, within 60 days.
