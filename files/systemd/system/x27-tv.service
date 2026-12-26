@@ -32,5 +32,7 @@ UtmpIdentifier=tty1
 UtmpMode=user
 
 [Install]
-WantedBy=graphical.target
+# Both: the installer finds no desktop it knows in this image and makes multi-user the default,
+# which never gets to graphical.
+WantedBy=multi-user.target graphical.target
 Alias=display-manager.service

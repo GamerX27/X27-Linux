@@ -183,6 +183,7 @@ modules:
             && test "$(systemctl is-enabled bootc-fetch-apply-updates.timer)" = masked \
             && test "$(systemctl is-enabled sshd.service)" = disabled \
             && test "$(systemctl is-enabled x27-tv.service)" = enabled \
+            && test -L /etc/systemd/system/multi-user.target.wants/x27-tv.service \
             && for u in kmsconvt getty autovt; do \
                  test "$(readlink /etc/systemd/system/$u@tty1.service)" = /dev/null || { echo "$u@tty1 is not masked" >&2; exit 1; }; \
                done \

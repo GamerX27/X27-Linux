@@ -38,9 +38,12 @@ sleep 2; $b shot 20-help
 $b in 'rm -r /run/systemd/system/x27-tv.service.d; systemctl daemon-reload'; $b key ret
 until_ok 60 "Try again starts it" "$up"
 
+# The installer ISO leaves the machine in text mode, multi-user.target. The TV has to start there too.
+$b in 'systemctl set-default multi-user.target' || true
 $b in 'systemctl --no-block reboot' || true
 sleep 25; until_ok 150 "the TV interface runs after a restart" "$up"
 sleep 10; $b shot 30-second-start
+ok "that was in the installer's text mode" 'systemctl get-default | grep -x multi-user.target && ! systemctl -q is-active graphical.target'
 ok "still no login prompt" "$quiet"
 
 $b in 'journalctl -b -u x27-tv -u x27-tv-user -u x27-tv-rescue -o short-monotonic --no-pager | tail -n 200' >"$O/x27-tv.txt"
