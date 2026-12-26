@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<zone>
+  <short>Public</short>
+  <description>SSH only answers while it is switched on from the TV.</description>
+  <service name="ssh"/>
+  <service name="mdns"/>
+  <service name="dhcpv6-client"/>
+  <!-- Answers from Jellyfin servers to X27-HTPC's search for them on the network. -->
+  <source-port port="7359" protocol="udp"/>
+  <forward/>
+</zone>

@@ -1,0 +1,43 @@
+#!/usr/bin/bash
+# Shown instead of a black screen when X27-HTPC keeps failing. Plain text on the first
+# console, worked with arrows and OK, which most remotes send as a keyboard would.
+trap '' INT TSTP QUIT
+setfont latarcyrheb-sun32 2>/dev/null
+items=("Try again" "Go back to the previous version" "Turn on remote access" "Restart" "Shut down")
+at=0 note="" wait=300
+tput civis 2>/dev/null
+
+draw() {
+    printf '\e[H\e[2J\n  \e[1mThe TV interface could not start\e[0m\n\n'
+    journalctl -b -q -u x27-tv.service -n 6 -o cat --no-pager 2>/dev/null | cut -c1-90 | sed 's/^/  /'
+    printf '\n'
+    for i in "${!items[@]}"; do
+        if ((i == at)); then printf '  \e[7m %s \e[0m\n' "${items[i]}"; else printf '   %s\n' "${items[i]}"; fi
+    done
+    printf '\n  %s\n' "${note:-Up and Down choose, OK or Enter picks. It tries again by itself after 5 minutes.}"
+}
+again() { systemctl reset-failed x27-tv.service; systemctl --no-block start x27-tv.service; exit 0; }
+pick() {
+    case $at in
+        0) again ;;
+        1) note="Going back. The PC restarts when it is done."; draw
+           if rpm-ostree rollback >/dev/null 2>&1; then systemctl reboot; else note="There is no previous version to go back to."; fi ;;
+        2) if systemctl start x27-tv-access.service; then
+               note="From another PC: ssh tv@$(hostname -I | awk '{ print $1 }')   Password: $(cat /run/x27-tv/password)"
+               wait=86400
+           else note="Remote access could not be turned on."; fi ;;
+        3) systemctl reboot ;;
+        4) systemctl poweroff ;;
+    esac
+}
+while :; do
+    draw
+    IFS= read -rsn1 -t "$wait" key || again
+    if [[ $key == $'\e' ]]; then IFS= read -rsn2 -t 0.1 key || key=; fi
+    case $key in
+        '[A') at=$(((at + ${#items[@]} - 1) % ${#items[@]})) ;;
+        '[B') at=$(((at + 1) % ${#items[@]})) ;;
+        '') pick ;;
+        [1-5]) at=$((key - 1)); pick ;;
+    esac
+done

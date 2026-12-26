@@ -1,0 +1,11 @@
+## Lorax template for the installer ISO (additional_templates in iso.yml and build-iso.sh).
+## Only the disk is left to choose. Language, network and time zone are asked on the TV, and the
+## account is locked: x27-tv-user finishes it on the first start.
+append usr/share/anaconda/interactive-defaults.ks "lang en_US.UTF-8"
+append usr/share/anaconda/interactive-defaults.ks "keyboard --vckeymap=us --xlayouts=us"
+append usr/share/anaconda/interactive-defaults.ks "timezone Etc/UTC --utc"
+append usr/share/anaconda/interactive-defaults.ks "network --bootproto=dhcp --hostname=x27-htpc"
+append usr/share/anaconda/interactive-defaults.ks "rootpw --lock"
+append usr/share/anaconda/interactive-defaults.ks "user --name=tv --gecos=TV --groups=wheel --lock"
+append usr/share/anaconda/interactive-defaults.ks "firstboot --disable"
+append etc/anaconda/conf.d/90-x27-htpc.conf "[User Interface]\nhidden_spokes =\n    NetworkSpoke\n    PasswordSpoke\n    UserSpoke\n    KeyboardSpoke\n    LangsupportSpoke\n    DatetimeSpoke\n    SubscriptionSpoke"

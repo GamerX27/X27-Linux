@@ -22,13 +22,16 @@ WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 
 # name:image pairs, in the order they appear in the notes.
-IMAGES=("base:x27-linux")
+IMAGES=("tv:x27-htpc")
 
 # name:package pairs for the Highlights table, each read from that image's package list.
 HIGHLIGHTS=(
-  "base:fedora-release-common" "base:kernel-core" "base:plasma-workspace"
-  "base:mesa-dri-drivers" "base:systemd" "base:brave-origin" "base:rpm-ostree"
+  "tv:fedora-release-common" "tv:kernel-core" "tv:mesa-dri-drivers" "tv:libavcodec"
+  "tv:gamescope" "tv:mpv-libs" "tv:chromium" "tv:systemd"
 )
+
+# The commit of the interface this image was built from.
+HTPC="$(sed -n 's/.*ENV HTPC_COMMIT=//p' recipes/recipe.yml)"
 
 # --- Tag -----------------------------------------------------------------------------
 git fetch --tags --quiet 2>/dev/null || true
@@ -39,7 +42,7 @@ else
   LAST_N="$(git tag -l "v${DAY}.*" | sed "s/^v${DAY}\.//" | grep -E '^[0-9]+$' | sort -n | tail -n1 || true)"
   TAG="v${DAY}.$(( ${LAST_N:-0} + 1 ))"
 fi
-TITLE="X27-Linux ${TAG#v}"
+TITLE="X27-HTPC ${TAG#v}"
 
 # --- Previous release ----------------------------------------------------------------
 PREV_TAG="$(gh release list -R "$REPO" --exclude-drafts --limit 1 --json tagName --jq '.[0].tagName // ""' 2>/dev/null || true)"
@@ -91,7 +94,7 @@ write_notes() {
   local tables="$1"
   {
   if [[ "$EVENT" == schedule ]]; then
-    echo "Weekly rebuild: picks up the latest Kinoite ${FEDORA}, Brave, kernel and codec updates."
+    echo "Weekly rebuild: picks up the latest Fedora ${FEDORA}, kernel, graphics, codec and Chromium updates."
   else
     echo "Minor release: repo changes since the last release."
   fi
@@ -116,6 +119,8 @@ write_notes() {
   done
   echo
 
+  echo "TV interface: [X27-HTPC \`${HTPC::7}\`](https://git.xlabsx27.com/XlabsX27/X27-HTPC/commit/${HTPC})"
+  echo
   echo "## Repo changes"
   echo
   if [[ -n "$PREV_TAG" ]] && git rev-parse -q --verify "refs/tags/${PREV_TAG}" >/dev/null; then
@@ -171,7 +176,7 @@ write_notes() {
     echo "- \`${REGISTRY}/${entry#*:}:${FEDORA}\` (this build: \`${SHA::7}-${FEDORA}\`)"
   done
   echo
-  echo "Update with \`topgrade\`."
+  echo "Installed PCs download this by themselves and use it from the next restart."
   }
 }
 

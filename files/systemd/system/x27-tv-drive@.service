@@ -1,0 +1,11 @@
+[Unit]
+Description=Open the USB drive %I
+After=udisks2.service x27-tv-user.service
+Requires=udisks2.service
+BindsTo=dev-%i.device
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+# As root on behalf of the TV account, so that it lands in /run/media/tv.
+ExecStart=/usr/libexec/x27-tv-drive /dev/%I

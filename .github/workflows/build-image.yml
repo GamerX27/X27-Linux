@@ -45,8 +45,7 @@ jobs:
           set -euo pipefail
           image="$(sed -n 's/^name: *//p' "$RECIPE")"
           version="$(sed -n 's/^image-version: *//p' "$RECIPE")"
-          name="${image#x27-linux-}"
-          [[ "$image" == x27-linux ]] && name=base
+          name=tv
           ref="ghcr.io/${OWNER,,}/${image}:${GITHUB_SHA::7}-${version}"
           docker buildx prune -af >/dev/null 2>&1 || true
           echo "${{ github.token }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin

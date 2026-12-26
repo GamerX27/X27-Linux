@@ -1,9 +1,0 @@
-[Unit]
-Description=Weekly reminder to run topgrade
-
-[Timer]
-OnCalendar=weekly
-Persistent=true
-
-[Install]
-WantedBy=timers.target

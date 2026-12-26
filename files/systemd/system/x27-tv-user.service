@@ -1,0 +1,12 @@
+[Unit]
+Description=Make the TV account
+After=systemd-tmpfiles-setup.service systemd-sysusers.service local-fs.target
+Before=systemd-user-sessions.service x27-tv.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/libexec/x27-tv-user
+
+[Install]
+WantedBy=multi-user.target

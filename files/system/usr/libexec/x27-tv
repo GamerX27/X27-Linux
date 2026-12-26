@@ -1,0 +1,31 @@
+#!/usr/bin/bash
+# What X27-HTPC asks of this system (its X27_HTPC_SYSTEM). Runs as the TV account; polkit
+# decides what it may switch (/etc/polkit-1/rules.d/50-x27-tv.rules).
+set -u
+updater=rpm-ostreed-automatic.service
+
+status() {
+    # shellcheck source=/dev/null
+    . /usr/lib/os-release
+    echo "version=${PRETTY_NAME#X27-HTPC }"
+    if [[ -e /run/ostree/staged-deployment ]]; then echo update=ready
+    elif systemctl -q is-active $updater; then echo update=checking
+    elif systemctl -q is-failed $updater; then echo update=failed
+    else echo update=none; fi
+    if systemctl -q is-active x27-tv-access.service; then
+        echo access=on
+        echo user=tv
+        echo "password=$(cat /run/x27-tv/password 2>/dev/null)"
+        echo "address=$(ip -4 route get 192.0.2.1 2>/dev/null | sed -n 's/.* src \([0-9.]*\).*/\1/p')"
+    else
+        echo access=off
+    fi
+}
+
+case "$*" in
+    status) status ;;
+    update) exec systemctl --no-ask-password start $updater ;;
+    "access on") exec systemctl --no-ask-password start x27-tv-access.service ;;
+    "access off") exec systemctl --no-ask-password stop x27-tv-access.service ;;
+    *) echo "Usage: x27-tv status | update | access on | access off" >&2; exit 2 ;;
+esac

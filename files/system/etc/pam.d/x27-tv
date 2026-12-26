@@ -1,0 +1,9 @@
+#%PAM-1.0
+# The TV session: no password, started by x27-tv.service only.
+auth       required     pam_permit.so
+account    required     pam_permit.so
+password   required     pam_deny.so
+session    required     pam_loginuid.so
+session    optional     pam_keyinit.so force revoke
+session    required     pam_limits.so
+session    required     pam_systemd.so

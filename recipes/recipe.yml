@@ -1,260 +1,186 @@
 ---
 # yaml-language-server: $schema=https://schema.blue-build.org/recipe-v1.json
 
-name: x27-linux
-description: X27-Linux - custom Fedora Kinoite with X27 config, KDE tweaks, Brave Origin, full codecs, and native Jellyfin Desktop, Finamp, and VLC
-base-image: ghcr.io/blue-build/base-images/fedora-kinoite
+name: x27-htpc
+description: X27-HTPC - a Fedora Atomic system for the PC under the TV that starts straight into the X27-HTPC interface
+base-image: ghcr.io/blue-build/base-images/fedora-base
 image-version: 45
 
+# Compiles X27-HTPC (the interface) from the exact commit below, on the same Fedora release as
+# the image. Its unit tests run first: a failing one fails the image build.
+# To ship a newer interface, change HTPC_COMMIT. It has to be pushed to the X27-HTPC repo.
+stages:
+  - name: htpc
+    from: registry.fedoraproject.org/fedora:45
+    modules:
+      - type: containerfile
+        snippets:
+          - ENV HTPC_REPO=https://git.xlabsx27.com/XlabsX27/X27-HTPC.git
+          - ENV HTPC_COMMIT=8f522806fbc115f8a2046b7ac6c73769e44f06ff
+          - |
+            RUN set -eu \
+                && dnf5 -y install --setopt=install_weak_deps=False \
+                     git-core rust cargo gcc pkgconf-pkg-config systemd-devel \
+                && git init -q /src && cd /src \
+                && git fetch -q --depth 1 "$HTPC_REPO" "$HTPC_COMMIT" \
+                && git checkout -q FETCH_HEAD \
+                && cargo test --release --locked \
+                && cargo build --release --locked \
+                && install -Dm755 target/release/x27-htpc /out/usr/bin/x27-htpc \
+                && install -Dm755 packaging/x27-htpc-session /out/usr/bin/x27-htpc-session \
+                && install -Dm644 packaging/70-x27-htpc.rules /out/usr/lib/udev/rules.d/70-x27-htpc.rules \
+                && install -Dm644 packaging/x27-htpc.svg /out/usr/share/icons/hicolor/scalable/apps/x27-htpc.svg \
+                && echo "$HTPC_COMMIT" >/out/usr/lib/x27-htpc-commit
+
 modules:
-  # system config, plus the base taskbar overlay (Brave, Dolphin, Konsole, Bazaar, and the
-  # media apps). auto-update sets rpm-ostreed's AutomaticUpdatePolicy to stage.
   - type: files
     files:
       - source: system
         destination: /
-      - source: base
-        destination: /
-      - source: auto-update
-        destination: /
 
-  # bootc image: package changes happen via dnf in the build container, not rpm-ostree.
-  # All repo packages in one dnf step: each dnf step rewrites the whole rpmdb (~140 MB) into
-  # a new layer, so separate steps make every update download it again.
-  # Bazaar replaces Discover (removed below), as an RPM like Bazzite ships it: the Flatpak runs
-  # sandboxed, where syncing the system Flathub remote fails, and could start before the network
-  # was up and stay empty. krunner-bazaar puts its search results in KRunner. ublue-os/packages
-  # also carries libadwaita/glycin builds; installed ones aren't swapped by an install, and
-  # cleanup disables all the repos again afterwards.
-  # Media apps, all native: VLC is Fedora's own build, running on the base image's negativo17
-  # ffmpeg. Finamp and Jellyfin Desktop come from X27-Linux-Packages (git.xlabsx27.com); its
-  # .repo brings both keys (packages and repo index). Finamp repackages upstream's Linux bundle;
-  # Jellyfin Desktop is built there from upstream's source against Fedora's Qt WebEngine and
-  # mpv, with libcec for TV remotes over HDMI-CEC (upstream has no Fedora build).
-  # Removed with nothing requiring them: python3-boto3 & co. (AWS SDK from the Kinoite base)
-  # and plasma-workspace-wallpapers (~300 MB of extra wallpapers; the defaults, Next and
-  # Fedora, come from plasma-breeze-common and kde-settings).
+  - type: copy
+    from: htpc
+    src: /out/usr
+    dest: /usr
+
+  # Everything in one dnf step: each one rewrites the whole package database (~140 MB) into a
+  # new layer that every update downloads again.
+  # The base already has PipeWire, NetworkManager, BlueZ, Flatpak, OpenSSH, udisks, firmware,
+  # and fonts for most scripts. Added here:
+  # - gamescope: the session, and Home moving between X27-HTPC and running apps. cage and
+  #   wlr-randr take over on graphics without Vulkan.
+  # - mpv-libs: playback. v4l-utils: cec-ctl, for TV remotes over HDMI-CEC.
+  # - chromium: Patreon and other websites as TV apps. Fedora's build uses the system's ffmpeg,
+  #   which here is negativo17's with all codecs. No Widevine, so no Netflix and the like.
   - type: dnf
-    repos:
-      files:
-        - https://brave-browser-rpm-release.s3.brave.com/brave-browser.repo
-        - https://git.xlabsx27.com/X27/X27-Linux-Packages/raw/branch/main/x27-packages.repo
-      keys:
-        - https://brave-browser-rpm-release.s3.brave.com/brave-core.asc
-      copr:
-        - lilay/topgrade
-        - ublue-os/packages
-      cleanup: true
     install:
+      install-weak-deps: false
       packages:
-        - brave-origin
-        - fastfetch
-        - fish
+        - gamescope
+        - cage
+        - wlr-randr
+        - mpv-libs
+        - v4l-utils
+        - chromium
         - htop
-        - konsole
         - nano
-        - nvtop
-        - papirus-icon-theme
         - pciutils
         - lm_sensors
-        - distrobox
-        - topgrade
-        - bazaar
-        - krunner-bazaar
-        - vlc
-        - vlc-plugin-ffmpeg
-        - finamp
-        - jellyfin-desktop
-        - easyeffects
-        - virtualbox-guest-additions
-    remove:
-      packages:
-        - firefox
-        - firefox-langpacks
-        - khelpcenter
-        - kate
-        - kate-plugins
-        - kate-krunner-plugin
-        - filelight
-        - kcharselect
-        - kfind
-        - plasma-discover
-        - plasma-discover-notifier
-        - NetworkManager-config-connectivity-fedora
-        - python3-boto3
-        - python3-botocore
-        - python3-s3transfer
-        - plasma-workspace-wallpapers
+        - radeontop
 
-  # No Flatpaks by default: every app is a native RPM. KWrite is the Kinoite base's own (it
-  # only needs kate-libs, which stays); Bazaar, VLC, Finamp, Jellyfin Desktop, and EasyEffects
-  # are installed above. Kate, Filelight, KCharSelect, and KFind are dropped (removed above). This module still sets up
-  # the Flathub remote for Bazaar, and its remove list uninstalls the Flatpaks earlier builds
-  # installed, on rebased systems.
-  - type: default-flatpaks@v1
-    notify: true
-    system:
-      remove:
-        - io.github.kolunmi.Bazaar
-        - org.videolan.VLC
-        - com.unicornsonlsd.finamp
-        - org.jellyfin.JellyfinDesktop
-        - org.kde.kate
-        - org.kde.kwrite
-        - org.kde.filelight
-        - org.kde.kcharselect
-        - org.kde.kfind
-        - com.github.wwmm.easyeffects
+  # Codecs and hardware video. The BlueBuild base brings negativo17's ffmpeg (x264, x265,
+  # fdk-aac), Mesa with VA-API for AMD (radeonsi) and Intel's drivers (iHD for Broadwell and
+  # newer, i965 for older). Cisco's real openh264 replaces the empty noopenh264 here.
+  # Chromium only decodes video on the graphics card when told so; Fedora's setting for that is
+  # called amd and does the same for Intel.
+  # The checks fail the build if a codec, driver or codec-using library goes missing.
+  - type: containerfile
+    snippets:
+      - |
+        RUN set -eu \
+            && dnf5 -y config-manager setopt fedora-cisco-openh264.enabled=1 \
+            && if rpm -q noopenh264 >/dev/null; then dnf5 -y swap noopenh264 openh264; fi \
+            && dnf5 clean all \
+            && rpm -q kernel-core openh264 libva libva-utils mesa-vulkan-drivers \
+                 libva-intel-media-driver intel-vaapi-driver \
+            && for p in libavcodec-free noopenh264; do \
+                 if rpm -q "$p" >/dev/null; then echo "still installed: $p" >&2; exit 1; fi; \
+               done \
+            && test "$(rpm -q --qf '%{VENDOR}' libavcodec)" = negativo17.org \
+            && for c in h264 hevc av1 vp9 aac ac3 eac3 dca truehd; do \
+                 ffmpeg -hide_banner -v error -decoders | grep -Eq "^ [A-Z.]+ (lib[a-z0-9]+[-_])?${c}\b|\(codec ${c}\)" \
+                   || { echo "missing decoder: ${c}" >&2; exit 1; }; \
+               done \
+            && ffmpeg -hide_banner -v error -hwaccels | grep -qx vaapi \
+            && for drv in radeonsi iHD i965; do \
+                 test -f "/usr/lib64/dri/${drv}_drv_video.so" || { echo "missing VA-API driver: ${drv}" >&2; exit 1; }; \
+               done \
+            && for icd in radeon intel intel_hasvk; do \
+                 ls /usr/share/vulkan/icd.d/${icd}_icd*.json >/dev/null || { echo "missing Vulkan driver: ${icd}" >&2; exit 1; }; \
+               done \
+            && ldd /usr/lib64/libmpv.so.2 | grep -q libavcodec \
+            && ldd /usr/lib64/chromium-browser/chromium-browser | grep -q libavcodec \
+            && sed -i 's/^GRAPHIC_DRIVER=default$/GRAPHIC_DRIVER=amd/' /etc/chromium/chromium.conf \
+            && grep -qx 'GRAPHIC_DRIVER=amd' /etc/chromium/chromium.conf
 
-  # Auto-updates: the image is staged in the background and used on the next reboot, and
-  # Flatpaks update daily. bootc-fetch-apply-updates.timer stays masked since it reboots.
-  # The Kinoite base masks rpm-ostreed-automatic.timer, and this module enables before it
-  # unmasks, so the unmask is its own module first.
+  # bootc-fetch-apply-updates restarts the PC by itself, in the middle of a film if need be.
+  # rpm-ostreed-automatic only downloads (AutomaticUpdatePolicy=stage). ModemManager talks to
+  # USB serial devices, IR receivers among them. The rest is for desktops and servers.
   - type: systemd
     system:
       unmasked:
         - rpm-ostreed-automatic.timer
 
-  # x27-install-date.service (files/systemd/system/) stamps /var/lib/x27-linux/install-date on
-  # first boot only, for fastfetch's OS Age - /var persists across updates, unlike /etc or /usr.
-  # topgrade-reminder.timer (files/systemd/user/) stays off: updates happen on their own.
   - type: systemd
     system:
       enabled:
-        - x27-install-date.service
-        - x27-flathub-metadata.service
+        - x27-tv-user.service
+        - x27-tv.service
         - rpm-ostreed-automatic.timer
-        - x27-flatpak-update.timer
+        - flatpak-system-updates.timer
+      disabled:
+        - sshd.service
+        - NetworkManager-wait-online.service
+        - cups.path
+        - cups.socket
       masked:
         - bootc-fetch-apply-updates.timer
-        # Refreshes dnf metadata in the background, but dnf is guarded (x27-dnf-guard) and
-        # updates go through rpm-ostree. dnf5-makecache.timer is an alias of it.
         - dnf-makecache.timer
+        - ModemManager.service
+        - flatpak-add-fedora-repos.service
+    # Apps picked under "Get more apps" are installed for the TV account only.
+    user:
+      enabled:
+        - flatpak-user-updates.timer
 
-  # Stock Fedora kernel, so Secure Boot works and any x86_64 CPU boots it.
-  #
-  # Codecs and hardware video acceleration. The BlueBuild base image already brings
-  # negativo17's ffmpeg (x264, x265, fdk-aac), Mesa with VA-API for AMD (radeonsi), and Intel's
-  # VA-API drivers (iHD for Broadwell and newer, i965 for older), then removes the repo again.
-  # GStreamer is still Fedora's -free plugins there, so the full bad/ugly plugins come from
-  # negativo17 here (--allowerasing lets them replace the -free builds), and Cisco's real
-  # openh264 replaces the noopenh264 stub. negativo17's plugins-bad carries the openh264
-  # GStreamer plugin itself (it obsoletes gstreamer1-plugin-openh264), so that's checked by
-  # file. The negativo17 repo file is removed again; the Cisco repo stays enabled, as on
-  # stock Fedora, so openh264 keeps updating.
-  # The checks fail the build if any codec or VA-API driver goes missing.
-  - type: containerfile
-    snippets:
-      - |
-        RUN set -eu \
-            && curl -fsSL -o /etc/yum.repos.d/negativo17-fedora-multimedia.repo \
-                 https://negativo17.org/repos/fedora-multimedia.repo \
-            && dnf5 -y config-manager setopt fedora-cisco-openh264.enabled=1 \
-            && dnf5 -y swap noopenh264 openh264 \
-            && dnf5 -y install --allowerasing gstreamer1-plugins-bad gstreamer1-plugins-ugly \
-            && rm /etc/yum.repos.d/negativo17-fedora-multimedia.repo \
-            && dnf5 clean all \
-            && rpm -q libavcodec libfdk-aac x264-libs x265-libs openh264 \
-                 gstreamer1-plugins-bad gstreamer1-plugins-ugly gstreamer1-plugin-libav \
-                 libva libva-intel-media-driver intel-vaapi-driver libva-utils \
-            && for pkg in libavcodec-free noopenh264 gstreamer1-plugins-bad-free gstreamer1-plugins-ugly-free; do \
-                 if rpm -q "$pkg" >/dev/null; then echo "still installed: ${pkg}" >&2; exit 1; fi; \
-               done \
-            && test -f /usr/lib64/gstreamer-1.0/libgstopenh264.so \
-            && test "$(rpm -q --qf '%{VENDOR}' libavcodec)" = negativo17.org \
-            && for drv in radeonsi iHD i965; do \
-                 test -f "/usr/lib64/dri/${drv}_drv_video.so" || { echo "missing VA-API driver: ${drv}" >&2; exit 1; }; \
-               done \
-            && rpm -q kernel-core \
-            && ! rpm -qa | grep -q -i cachyos
-
-  # No CachyOS packages: stock Fedora kernel, zram, and systemd-oomd defaults.
-  # Plymouth theme before initramfs, which copies it in; no -R, the initramfs module rebuilds it.
+  # The maker's logo while starting. Before the initramfs, which gets a copy.
   - type: containerfile
     snippets:
       - |
         RUN plymouth-set-default-theme bgrt \
             && test "$(plymouth-set-default-theme)" = bgrt
 
-  # Regenerates initramfs to pick up the plymouth theme above. Must run after it.
   - type: initramfs
 
-  # Sanity check: files/base's layout.js pins these desktop files in the taskbar.
+  # Name and version, as Settings > System shows them.
   - type: containerfile
     snippets:
-      - |
-        RUN test -f /usr/share/applications/brave-origin.desktop \
-            && test -f /usr/share/applications/org.kde.dolphin.desktop \
-            && test -f /usr/share/applications/org.kde.konsole.desktop \
-            && test -f /usr/share/applications/io.github.kolunmi.Bazaar.desktop \
-            && test -f /usr/share/applications/vlc.desktop \
-            && test -f /usr/share/applications/com.unicornsonlsd.finamp.desktop \
-            && test -f /usr/share/applications/org.jellyfin.JellyfinDesktop.desktop \
-            && rpm -q vlc vlc-plugin-ffmpeg finamp jellyfin-desktop easyeffects kwrite \
-            && test -f /usr/share/applications/org.kde.kwrite.desktop \
-            && ! rpm -q kate \
-            && test -x /usr/bin/x27-clock \
-            && grep -q '^  ghcr.io/gamerx27/x27-linux:' /etc/containers/registries.d/gamerx27-x27-linux.yaml
-
-  # Brave Origin stays stock: no make_brave_great_again.sh. x-linuxtool is still included.
-  - type: containerfile
-    snippets:
-      - |
-        RUN curl -fsSL -o /usr/bin/x-linuxtool \
-              https://codeberg.org/X27/X-Linuxtool/raw/branch/main/X-Linuxtool.sh \
-            && chmod +x /usr/bin/x-linuxtool
-      # localectl normally talks to systemd-localed over D-Bus; whether that's reachable
-      # in this build step (no PID 1 systemd) is unverified here, so the sed/echo fallback
-      # below (the previous approach) only fires if set_locale_time doesn't take.
-      - |
-        RUN info() { echo "[INFO] $*"; }; \
-            ok()   { echo "[OK] $*"; }; \
-            warn() { echo "[WARN] $*"; }; \
-            err()  { echo "[ERR] $*"; }; \
-            set_locale_time() { \
-                info "Attempting to set LC_TIME to C.UTF-8..."; \
-                if ! locales=$(localectl list-locales 2>/dev/null); then \
-                    err "localectl is not available."; \
-                    return 1; \
-                fi; \
-                if echo "$locales" | grep -q "C.UTF-8"; then \
-                    if localectl set-locale LC_TIME=C.UTF-8; then \
-                        ok "Successfully set LC_TIME."; \
-                    else \
-                        err "Failed to set the locale time."; \
-                        return 1; \
-                    fi; \
-                else \
-                    warn "C.UTF-8 locale not available. Skipping."; \
-                fi; \
-            }; \
-            set_locale_time || { \
-                if grep -q '^LC_TIME=' /etc/locale.conf 2>/dev/null; then \
-                    sed -i 's/^LC_TIME=.*/LC_TIME=C.UTF-8/' /etc/locale.conf; \
-                else \
-                    echo 'LC_TIME=C.UTF-8' >> /etc/locale.conf; \
-                fi; \
-            }
-      # VARIANT stays Kinoite: topgrade uses it to pick rpm-ostree over dnf.
-      # Set directly here, not via BlueBuild's os-release module: a value substituted into
-      # the recipe by an earlier workflow step doesn't survive blue-build's own checkout
-      # right before the build starts.
       - |
         RUN set -eu \
             && BUILD_DATE="$(date -u +%Y-%m-%d)" \
-            && . /etc/os-release \
-            && sed -i --follow-symlinks -e '/^NAME=/d' -e '/^PRETTY_NAME=/d' -e '/^BUILD_ID=/d' /etc/os-release \
-            && printf 'NAME="X27-Linux"\nPRETTY_NAME="X27-Linux %s (%s)"\nBUILD_ID="%s-%s"\n' \
-                 "${VERSION_ID}" "${BUILD_DATE}" "${VERSION_ID}" "${BUILD_DATE}" >> /etc/os-release \
-            && grep -qx 'VARIANT="Kinoite"' /etc/os-release
+            && . /usr/lib/os-release \
+            && sed -i --follow-symlinks -E '/^(NAME|PRETTY_NAME|BUILD_ID|DEFAULT_HOSTNAME)=/d' /usr/lib/os-release \
+            && sed -i --follow-symlinks '$a\' /usr/lib/os-release \
+            && printf 'NAME="X27-HTPC"\nPRETTY_NAME="X27-HTPC %s (%s)"\nBUILD_ID="%s-%s"\nDEFAULT_HOSTNAME="x27-htpc"\n' \
+                 "${VERSION_ID}" "${BUILD_DATE}" "${VERSION_ID}" "${BUILD_DATE}" >> /usr/lib/os-release \
+            && ( . /usr/lib/os-release && test "$NAME" = X27-HTPC && test "$ID" = fedora )
+      # Signatures: only images signed with our key are accepted for this name.
+      - |
+        RUN set -eu \
+            && jq '.transports.docker["ghcr.io/gamerx27/x27-htpc"] = [{type: "sigstoreSigned", keyPath: "/etc/pki/containers/x27-htpc.pub", signedIdentity: {type: "matchRepository"}}]' \
+                 /etc/containers/policy.json > /tmp/policy.json \
+            && cat /tmp/policy.json > /etc/containers/policy.json && rm /tmp/policy.json
+      # The parts that have to be there, and the ones that must not.
+      - |
+        RUN set -eu \
+            && test -x /usr/bin/x27-htpc && test -x /usr/bin/x27-htpc-session && test -s /usr/lib/x27-htpc-commit \
+            && ! ldd /usr/bin/x27-htpc | grep 'not found' \
+            && for c in gamescope cage wlr-randr chromium-browser cec-ctl wpctl pw-dump nmcli bluetoothctl flatpak ffmpeg vainfo; do \
+                 command -v "$c" >/dev/null || { echo "missing: $c" >&2; exit 1; }; \
+               done \
+            && systemd-analyze verify --recursive-errors=no x27-tv.service x27-tv-user.service x27-tv-rescue.service x27-tv-access.service \
+            && test "$(systemctl get-default)" = graphical.target \
+            && test "$(systemctl is-enabled bootc-fetch-apply-updates.timer)" = masked \
+            && test "$(systemctl is-enabled sshd.service)" = disabled \
+            && ! rpm -qa | grep -iE '^(plasma-|kde-|kwin|sddm|gdm|gnome-shell|brave)'
 
-  # Last step: all dnf5 calls above are done. See files/system/usr/libexec/x27-dnf-guard.
+  # dnf on the installed system would not stick. Last, as the steps above use it.
   - type: containerfile
     snippets:
       - |
-        RUN mv /usr/bin/dnf5 /usr/libexec/dnf5-real \
-            && ln -s /usr/libexec/x27-dnf-guard /usr/bin/dnf5 \
-            && test "$(readlink -f /usr/bin/dnf)" = /usr/libexec/x27-dnf-guard \
-            && dnf5 --version
+        RUN dnf="$(readlink -f "$(command -v dnf5)")" \
+            && mv "$dnf" /usr/libexec/dnf5-real \
+            && ln -s /usr/libexec/x27-dnf-guard "$dnf" \
+            && dnf5 --version >/dev/null
 
   - type: signing

@@ -1,0 +1,6 @@
+# Look for cosign signatures on GHCR for this image. The name must be lowercase: containers
+# matches it case-sensitively, and a mixed-case entry once stopped all updates with
+# "A signature was required, but no signature exists".
+docker:
+  ghcr.io/gamerx27/x27-htpc:
+    use-sigstore-attachments: true

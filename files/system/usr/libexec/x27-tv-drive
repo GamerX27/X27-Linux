@@ -1,0 +1,5 @@
+#!/usr/bin/bash
+# Opens a USB drive for the TV account, under /run/media/tv.
+set -euo pipefail
+busctl call --quiet org.freedesktop.UDisks2 "/org/freedesktop/UDisks2/block_devices/$(basename "$1")" \
+    org.freedesktop.UDisks2.Filesystem Mount 'a{sv}' 2 as-user s tv options s nosuid,nodev,noexec

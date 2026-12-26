@@ -1,16 +1,15 @@
-#!/usr/bin/env bash
-# /usr/bin/dnf5 points here on X27-Linux. Image builds (no /run/ostree-booted) get the real dnf5.
+#!/usr/bin/bash
+# dnf5 points here on X27-HTPC. Image builds (no /run/ostree-booted) get the real one.
 if [[ ! -e /run/ostree-booted ]]; then
   exec /usr/libexec/dnf5-real "$@"
 fi
-
 cat >&2 <<'MSG'
-dnf is disabled on X27-Linux. The system image is read-only and replaced on
+dnf is turned off on X27-HTPC. The system is read-only and replaced as a whole on
 every update, so packages installed with dnf would not stick.
 
-  Apps:            Bazaar
-  CLI/dev tools:   distrobox create && distrobox enter
-  System packages: sudo rpm-ostree install <package>
-  Updates:         topgrade
+  Apps:            Get more apps, on the TV
+  Tools:           distrobox create && distrobox enter
+  System packages: sudo rpm-ostree install <package>, then restart
+  Updates:         Settings > System, on the TV
 MSG
 exit 1

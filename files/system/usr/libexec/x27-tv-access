@@ -1,0 +1,31 @@
+#!/usr/bin/bash
+# Turns SSH and text login for the TV account on, with a new password, or off again.
+# Started by x27-tv-access.service.
+set -euo pipefail
+run=/run/x27-tv
+case ${1:-} in
+    on)
+        umask 077
+        # No characters that look alike on a TV across the room.
+        password=$(tr -dc 'abcdefghjkmnpqrstuvwxyz23456789' </dev/urandom | head -c 12 || true)
+        password=${password:0:4}-${password:4:4}-${password:8:4}
+        [[ ${#password} -eq 14 ]]
+        echo "tv:$password" | chpasswd
+        install -d -m 0750 -o root -g tv $run
+        echo "$password" >$run/password
+        chown root:tv $run/password
+        chmod 0640 $run/password
+        systemctl start sshd.service
+        ;;
+    off)
+        systemctl stop sshd.service || true
+        passwd -l tv >/dev/null
+        rm -f $run/password
+        # Someone still logged in keeps nothing.
+        for s in $(loginctl list-sessions --no-legend | awk '$3 == "tv" { print $1 }'); do
+            [[ $(loginctl show-session "$s" -p Service --value) == sshd ]] && loginctl terminate-session "$s"
+        done
+        true
+        ;;
+    *) echo "Usage: x27-tv-access on|off" >&2; exit 2 ;;
+esac

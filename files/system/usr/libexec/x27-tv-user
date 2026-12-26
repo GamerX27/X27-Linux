@@ -1,0 +1,22 @@
+#!/usr/bin/bash
+# Makes the account the TV runs as, on the first start of an installed or rebased PC.
+set -euo pipefail
+groups=(wheel input video render audio)
+# System groups live in /usr/lib/group on this kind of image, and usermod only knows /etc/group.
+for g in "${groups[@]}"; do
+    grep -q "^$g:" /etc/group || grep "^$g:" /usr/lib/group >>/etc/group
+done
+if ! getent passwd tv >/dev/null; then
+    useradd --create-home --home-dir /var/home/tv --user-group --comment TV --shell /bin/bash tv
+fi
+usermod -aG "$(IFS=,; echo "${groups[*]}")" tv
+# No password until remote access is switched on, also after the power was cut while it was on.
+passwd -l tv >/dev/null
+
+home=/var/home/tv
+if [[ ! -e $home/.config/user-dirs.dirs ]]; then
+    install -d -o tv -g tv "$home" "$home/.config" "$home/Videos" "$home/Music" "$home/Pictures"
+    printf 'XDG_%s_DIR="$HOME/%s"\n' VIDEOS Videos MUSIC Music PICTURES Pictures >"$home/.config/user-dirs.dirs"
+    chown tv:tv "$home/.config/user-dirs.dirs"
+    restorecon -R "$home" || true
+fi

@@ -9,13 +9,13 @@ INSTALLER_IMAGE="ghcr.io/jasonn3/build-container-installer:v1.5.0"
 
 usage() {
   echo "Usage: $0 [--usb] [--tag TAG]"
-  echo "  Builds an installer ISO for x27-linux."
+  echo "  Builds an installer ISO for x27-htpc."
   echo "  --usb      write the ISO to a USB drive after building"
   echo "  --tag TAG  image tag to install and follow: 45, latest, or a dated tag like"
   echo "             20260922-45. Asks if not given; 45 without a terminal."
 }
 
-IMAGE="x27-linux"
+IMAGE="x27-htpc"
 USB=0
 TAG=""
 
@@ -121,8 +121,7 @@ while [ "$#" -gt 0 ]; do
   shift
 done
 
-# Picks Anaconda's profile. Kinoite's hides user creation (KDE's Plasma Setup does it on
-# first boot).
+# Picks Anaconda's profile. iso/x27-htpc.tmpl presets everything but the disk.
 VARIANT=kinoite
 
 # The installed system keeps following this tag on updates.
@@ -171,18 +170,17 @@ fi
 # Not `bluebuild generate-iso`: BlueBuild CLI (v0.9.37) pins build-container-installer v1.4.0,
 # whose lorax templates strip /usr/sbin/load_policy. Anaconda 44.30 runs it on exit, crashes,
 # and hangs at the end-of-install Reboot button. v1.5.0 keeps it. Same args BlueBuild passed.
-# No Flatpaks embedded: every app is in the image. build-container-installer pulls the
-# image itself.
+# build-container-installer pulls the image itself.
 echo "Building ${ISO_NAME} from ${IMAGE_REF}"
 sudo docker run --rm --privileged --network host \
   -v "${OUT_DIR}:/build-container-installer/build" \
   -v dnf-cache:/cache/dnf/ \
+  -v "${REPO_ROOT}/iso:/iso-templates:ro,z" \
   "${INSTALLER_IMAGE}" \
   "VARIANT=${VARIANT}" \
   "ISO_NAME=build/${ISO_NAME}" \
   DNF_CACHE=/cache/dnf \
-  SECURE_BOOT_KEY_URL=https://github.com/ublue-os/bazzite/raw/main/secure_boot.der \
-  ENROLLMENT_PASSWORD=universalblue \
+  ADDITIONAL_TEMPLATES=/iso-templates/x27-htpc.tmpl \
   WEB_UI=false \
   "IMAGE_NAME=${IMAGE}" \
   "IMAGE_REPO=${REGISTRY}" \

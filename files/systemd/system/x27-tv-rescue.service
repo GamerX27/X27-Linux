@@ -1,0 +1,15 @@
+[Unit]
+Description=Help on the screen when X27-HTPC cannot start
+Conflicts=getty@tty1.service
+After=getty@tty1.service
+
+[Service]
+ExecStartPre=/usr/bin/chvt 1
+ExecStart=/usr/libexec/x27-tv-rescue
+Environment=TERM=linux
+TTYPath=/dev/tty1
+TTYReset=yes
+TTYVHangup=yes
+StandardInput=tty-force
+StandardOutput=tty
+StandardError=journal

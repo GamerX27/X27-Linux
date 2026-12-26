@@ -1,0 +1,2 @@
+# USB drives are opened when they are plugged in, so that X27-HTPC finds them under /run/media/tv.
+ACTION=="add", SUBSYSTEM=="block", ENV{ID_FS_USAGE}=="filesystem", ENV{ID_BUS}=="usb", ENV{UDISKS_IGNORE}!="1", TAG+="systemd", ENV{SYSTEMD_WANTS}+="x27-tv-drive@%k.service"

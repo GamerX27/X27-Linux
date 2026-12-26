@@ -41,26 +41,25 @@ jobs:
       # Not `bluebuild generate-iso`: BlueBuild CLI (v0.9.37) pins build-container-installer v1.4.0,
       # whose lorax templates strip /usr/sbin/load_policy. Anaconda 44.30 runs it on exit, crashes,
       # and hangs at the end-of-install Reboot button. v1.5.0 keeps it. Same inputs BlueBuild passed.
-      # No Flatpaks embedded: every app is in the image.
+      # Stock Fedora kernel, signed by Fedora, so there is no Secure Boot key to enroll.
       - name: Generate ISO
         if: ${{ !inputs.cleanup_only }}
         uses: JasonN3/build-container-installer@v1.5.0
         with:
           image_repo: ghcr.io/gamerx27
-          image_name: x27-linux
+          image_name: x27-htpc
           image_tag: ${{ inputs.tag }}
           version: "45"
-          # Picks Anaconda's profile. Kinoite's hides user creation (KDE's Plasma Setup does it on
-          # first boot).
+          # Picks Anaconda's profile: Kinoite's fits an image like this one. The template presets
+          # everything but the disk; the repo is mounted at /github/workspace in the builder.
           variant: kinoite
-          iso_name: x27-linux.iso
-          secure_boot_key_url: https://github.com/ublue-os/bazzite/raw/main/secure_boot.der
-          enrollment_password: universalblue
+          additional_templates: /github/workspace/iso/x27-htpc.tmpl
+          iso_name: x27-htpc.iso
           web_ui: "false"
 
       - name: Generate checksum
         if: ${{ !inputs.cleanup_only }}
-        run: sha256sum x27-linux.iso > x27-linux.iso.sha256sum
+        run: sha256sum x27-htpc.iso > x27-htpc.iso.sha256sum
 
       # Not a GitHub Release: the ISO exceeds Releases' 2 GiB per-asset limit. Artifacts
       # have no such cap, at the cost of requiring GitHub login and a 60-day expiry.
@@ -68,10 +67,10 @@ jobs:
         if: ${{ !inputs.cleanup_only }}
         uses: actions/upload-artifact@v7
         with:
-          name: x27-linux-iso
+          name: x27-htpc-iso
           path: |
-            x27-linux.iso
-            x27-linux.iso.sha256sum
+            x27-htpc.iso
+            x27-htpc.iso.sha256sum
           if-no-files-found: error
           retention-days: 60
 
@@ -88,11 +87,11 @@ jobs:
             exit 0
           fi
           pip install --quiet internetarchive
-          ia upload x27-linux x27-linux.iso x27-linux.iso.sha256sum \
-            --metadata="title:X27-Linux Installer ISO" \
+          ia upload x27-htpc-installer x27-htpc.iso x27-htpc.iso.sha256sum \
+            --metadata="title:X27-HTPC Installer ISO" \
             --metadata="mediatype:software" \
             --metadata="collection:open_source_software" \
-            --metadata="description:Custom Fedora Kinoite installer ISO, built with BlueBuild. https://github.com/GamerX27/X27-Linux"
+            --metadata="description:Installer for X27-HTPC, a Fedora Atomic system for the PC under the TV. https://github.com/GamerX27/X27-Linux"
 
       # ia upload keeps the file it replaces as a "history/files/<name>.~N~" backup instead
       # of deleting it, so re-running the step above (or this one via cleanup_only) grows
@@ -109,4 +108,4 @@ jobs:
             exit 0
           fi
           pip install --quiet internetarchive
-          ia delete x27-linux --glob 'history/files/*'
+          ia delete x27-htpc-installer --glob 'history/files/*'

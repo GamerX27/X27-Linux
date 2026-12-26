@@ -1,0 +1,11 @@
+[Unit]
+Description=Remote access, switched on from the TV
+Documentation=https://git.xlabsx27.com/XlabsX27/X27-Linux
+After=x27-tv-user.service
+
+# Not enabled: it is off again after every restart.
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/libexec/x27-tv-access on
+ExecStop=/usr/libexec/x27-tv-access off
