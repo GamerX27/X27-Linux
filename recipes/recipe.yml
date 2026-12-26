@@ -67,6 +67,11 @@ modules:
         - pciutils
         - lm_sensors
         - radeontop
+    # Fedora's base brings Firefox. Nothing here opens it: websites run in Chromium.
+    remove:
+      packages:
+        - firefox
+        - firefox-langpacks
 
   # Codecs and hardware video. The BlueBuild base brings negativo17's ffmpeg (x264, x265,
   # fdk-aac), Mesa with VA-API for AMD (radeonsi) and Intel's drivers (iHD for Broadwell and
@@ -187,7 +192,7 @@ modules:
             && for u in kmsconvt getty autovt; do \
                  test "$(readlink /etc/systemd/system/$u@tty1.service)" = /dev/null || { echo "$u@tty1 is not masked" >&2; exit 1; }; \
                done \
-            && ! rpm -qa | grep -iE '^(plasma-|kde-|kwin|sddm|gdm|gnome-shell|brave)'
+            && ! rpm -qa | grep -iE '^(plasma-|kde-|kwin|sddm|gdm|gnome-shell|brave|firefox)'
 
   # dnf on the installed system would not stick. Last, as the steps above use it.
   - type: containerfile
