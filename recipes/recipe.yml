@@ -126,6 +126,8 @@ modules:
         - NetworkManager-wait-online.service
         - cups.path
         - cups.socket
+        # Fails on AMD and in virtual machines, where the kernel logs these errors itself.
+        - mcelog.service
       masked:
         - bootc-fetch-apply-updates.timer
         - dnf-makecache.timer
@@ -139,11 +141,13 @@ modules:
       enabled:
         - flatpak-user-updates.timer
 
-  # The maker's logo while starting. Before the initramfs, which gets a copy.
+  # The maker's logo while starting, without the base image's own logo below it. Before the
+  # initramfs, which gets a copy.
   - type: containerfile
     snippets:
       - |
-        RUN plymouth-set-default-theme bgrt \
+        RUN rm -f /usr/share/plymouth/themes/spinner/watermark.png \
+            && plymouth-set-default-theme bgrt \
             && test "$(plymouth-set-default-theme)" = bgrt
 
   - type: initramfs

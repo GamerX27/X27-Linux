@@ -9,7 +9,8 @@ ok() { # NAME COMMAND: runs inside the machine
 until_ok() { # SECONDS NAME COMMAND
   local end=$((SECONDS + $1)); while ((SECONDS < end)); do $b in "$3" >/dev/null 2>&1 && break; sleep 3; done; ok "$2" "$3"; }
 up='systemctl -q is-active x27-tv.service && pgrep -u tv -x x27-htpc'
-quiet='! pgrep -a "agetty|kmscon|login"'
+# Whole names only: systemd-logind is always there and shows nothing.
+quiet='! pgrep -ax "agetty|kmscon|login"'
 
 $b disk || exit 1
 $b start || exit 1
