@@ -18,7 +18,9 @@ WorkingDirectory=~
 Environment=XDG_SEAT=seat0 XDG_VTNR=1 XDG_SESSION_CLASS=user XDG_SESSION_TYPE=wayland XDG_CURRENT_DESKTOP=gamescope
 Environment=X27_HTPC_SYSTEM=/usr/libexec/x27-tv
 ExecStartPre=+/usr/bin/chvt 1
-ExecStart=/usr/bin/x27-htpc-session
+# pam_systemd hands everyone at the screen CAP_WAKE_ALARM. bwrap refuses to run with it, and so
+# does every Flatpak app started from the TV. It cannot be turned off there.
+ExecStart=/usr/bin/setpriv --inh-caps=-all --ambient-caps=-all /usr/bin/x27-htpc-session
 Restart=always
 RestartSec=1
 TTYPath=/dev/tty1

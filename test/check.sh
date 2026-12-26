@@ -21,6 +21,7 @@ ok "still running after a while" "$up && test \$(systemctl show x27-tv -p NResta
 ok "no login prompt anywhere" "$quiet"
 ok "it has a seat and a session" 'loginctl list-sessions --no-legend | grep -E "tv +seat0"'
 ok "the account cannot be logged in to" 'passwd -S tv | grep -E "^tv L"'
+ok "Flatpak apps can start: no extra capabilities" 'grep Cap /proc/$(pgrep -u tv -x x27-htpc)/status; test "$(awk "/^Cap(Inh|Prm|Eff|Amb)/ {print \$2}" /proc/$(pgrep -u tv -x x27-htpc)/status | sort -u)" = 0000000000000000'
 ok "SSH is off" '! systemctl -q is-active sshd'
 ok "nothing failed to start" 'systemctl --failed --no-legend; test -z "$(systemctl --failed --no-legend)"'
 $b key ret; sleep 2; $b shot 11-setup-next; $b key ret; sleep 2; $b shot 12-setup-network
