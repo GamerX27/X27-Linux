@@ -70,8 +70,8 @@ jobs:
             boot/*.txt
           retention-days: 14
 
-  # A GitHub Release per build, with what changed (scripts/release-notes.sh). The weekly
-  # scheduled build is vYYYY.MM.DD; pushes and dispatches are minor releases vYYYY.MM.DD.N.
+  # Rewrites the one GitHub Release with what changed (scripts/release-notes.sh). The weekly
+  # scheduled build is YYYY.MM.DD; pushes and dispatches are YYYY.MM.DD.N.
   release:
     needs: main
     if: github.server_url == 'https://github.com' && github.event_name != 'pull_request' && github.ref == 'refs/heads/main'

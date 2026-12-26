@@ -100,7 +100,7 @@ test/boot.sh shot screen              # ~/test/x27-tv/screen.png
 ```
 
 Pushes to `main` build and publish through GitHub Actions, as does a weekly rebuild on Sundays.
-Each build gets a [release](../../releases) that lists what changed. CI runs on GitHub only;
+The [release](../../releases) lists what changed in the latest build. CI runs on GitHub only;
 Actions is turned off on the Forgejo mirror.
 
 ## Build the ISO
