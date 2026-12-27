@@ -17,7 +17,7 @@ Image: `ghcr.io/gamerx27/x27-htpc`, made from [recipe.yml](recipes/recipe.yml).
 - **Chromium**, for Patreon and other websites as TV apps. It has no Widevine, so Netflix,
   Disney+ and similar do not play
 - **Flatpak**, empty. **Apps > Get more apps** installs from Flathub what you pick, such as VacuumTube
-- TV remotes over HDMI-CEC, IR and Bluetooth remotes, gamepads, keyboards
+- TV remotes over HDMI-CEC, IR and Bluetooth remotes, game controllers, keyboards
 - USB drives open when plugged in, and can be chosen under Settings > Libraries
 - The stock Fedora kernel, so Secure Boot works
 

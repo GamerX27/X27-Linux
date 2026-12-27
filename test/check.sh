@@ -40,6 +40,15 @@ until_ok 60 "the network comes up with the cable" 'ip -4 route | grep default'
 sleep 5; $b shot 13-cable-in
 ok "the interface did not restart for it" "test \"\$(pgrep -o -u tv -x x27-htpc)\" = '$pid'"
 
+# A made-up Xbox controller: it is noticed, and its A button leads on to the next step of setup.
+$b in "echo $(base64 -w0 pad.py) | base64 -d >/run/pad.py"
+step='grep -E "^setup" /var/home/tv/.config/x27-htpc/config.toml'
+before=$($b in "$step")
+$b in 'systemd-run -q --unit=test-pad python3 /run/pad.py' || true
+until_ok 20 "the TV interface may read a controller" 'n=$(grep -A5 "X-Box 360" /proc/bus/input/devices | grep -o "event[0-9]*"); ls -l /proc/$(pgrep -o -u tv -x x27-htpc)/fd | grep "/$n$"'
+until_ok 20 "the controller works" "$step; test \"\$($step)\" != '$before'"
+$b shot 14-controller; $b in 'systemctl stop test-pad' || true
+
 ok "remote access turns on" 'systemctl start x27-tv-access && systemctl -q is-active sshd && test -s /run/x27-tv/password'
 ok "status for the TV" '/usr/libexec/x27-tv status; /usr/libexec/x27-tv status | grep -q ^access=on'
 ok "remote access turns off" 'systemctl stop x27-tv-access && ! systemctl -q is-active sshd && passwd -S tv | grep -E "^tv L"'
