@@ -16,7 +16,7 @@ stages:
       - type: containerfile
         snippets:
           - ENV HTPC_REPO=https://git.xlabsx27.com/XlabsX27/X27-HTPC.git
-          - ENV HTPC_COMMIT=590490ddcd7f5593fab8684e39692ed2221bce17
+          - ENV HTPC_COMMIT=3da6746085798ed737c9ae97305a19b1ca5bea5c
           - |
             RUN set -eu \
                 && dnf5 -y install --setopt=install_weak_deps=False \
