@@ -5,6 +5,7 @@
 #   test/boot.sh key K [K...]    press keys, by QEMU's names: ret esc up down left right home
 #   test/boot.sh type TEXT       type lower-case text, digits and - . / : space
 #   test/boot.sh shot NAME       save the screen as NAME.png
+#   test/boot.sh cable in | out  plug the network cable in, or pull it
 #   test/boot.sh in COMMAND      run a command as root inside, on the serial console
 #   test/boot.sh clean           remove the disk and the test container's image
 # Needs docker, podman with sudo, /dev/kvm and about 25 GB. Files land in ${OUT:-~/test/x27-tv}.
@@ -39,11 +40,11 @@ case ${1:-} in
           -drive if=pflash,format=raw,file=/o/vars.fd \
           -drive if=virtio,format=raw,file=/o/disk.raw,cache=unsafe \
           -device virtio-vga,xres=1280,yres=720 -display none -device virtio-rng-pci \
-          -nic user,model=virtio-net-pci,hostfwd=tcp::2222-:22 \
+          -netdev user,id=lan,hostfwd=tcp::2222-:22 -device virtio-net-pci,netdev=lan,id=nic \
           -device qemu-xhci,id=usb -audiodev none,id=a -device intel-hda -device hda-output,audiodev=a \
           -qmp unix:/run/qmp,server=on,wait=off -serial unix:/run/serial,server=on,wait=off' >/dev/null ;;
   stop) docker rm -f $vm >/dev/null ;;
-  key | type | shot | in) ctl "$@" ;;
+  key | type | shot | cable | in) ctl "$@" ;;
   clean) docker rm -f $vm >/dev/null 2>&1 || true; docker rmi x27-tv-qemu 2>/dev/null || true; rm -f "$O/disk.raw" "$O/vars.fd" ;;
-  *) sed -n '2,12s/^# \{0,1\}//p' "$0"; exit 2 ;;
+  *) sed -n '2,13s/^# \{0,1\}//p' "$0"; exit 2 ;;
 esac

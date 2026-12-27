@@ -7,9 +7,17 @@ items=("Try again" "Go back to the previous version" "Turn on remote access" "Re
 at=0 note="" wait=300
 tput civis 2>/dev/null
 
+# What the interface itself said, or else what systemd says about it.
+why() {
+    local said
+    said=$(journalctl -b -q -t x27-tv -n 8 -o cat --no-pager 2>/dev/null)
+    [[ $said ]] || said=$(journalctl -b -q -u x27-tv.service -n 6 -o cat --no-pager 2>/dev/null)
+    # Without colour codes and the like, which would upset the screen.
+    printf '%s\n' "$said" | sed 's/\x1b\[[0-9;]*[A-Za-z]//g' | tr -d '\000-\010\013-\037' | cut -c1-76 | sed 's/^/  /'
+}
 draw() {
     printf '\e[H\e[2J\n  \e[1mThe TV interface could not start\e[0m\n\n'
-    journalctl -b -q -u x27-tv.service -n 6 -o cat --no-pager 2>/dev/null | cut -c1-76 | sed 's/^/  /'
+    why
     printf '\n'
     for i in "${!items[@]}"; do
         if ((i == at)); then printf '  \e[7m %s \e[0m\n' "${items[i]}"; else printf '   %s\n' "${items[i]}"; fi

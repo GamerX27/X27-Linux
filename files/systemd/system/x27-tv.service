@@ -30,6 +30,9 @@ TTYVTDisallocate=yes
 StandardInput=tty-fail
 StandardOutput=journal
 StandardError=journal
+# The PAM session takes these processes out of the unit, so journalctl -u only has systemd's own
+# lines. This finds the rest: journalctl -t x27-tv
+SyslogIdentifier=x27-tv
 UtmpIdentifier=tty1
 UtmpMode=user
 

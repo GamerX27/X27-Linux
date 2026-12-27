@@ -75,7 +75,7 @@ user name and a new password. The same password works on the text console, Ctrl+
   the previous version, or turn on remote access. Arrows and OK work it
 - If the PC does not get that far, choose the second entry in the start menu (hold Shift or
   press Esc while starting) to run the previous version
-- `journalctl -u x27-tv` has the log. `sudo rpm-ostree rollback` goes back one version
+- `sudo journalctl -t x27-tv` has the log. `sudo rpm-ostree rollback` goes back one version
 
 ## Changing things
 

@@ -45,6 +45,8 @@ elif verb == "type":
 elif verb == "shot":
     qmp().ask("screendump", filename="/tmp/s.ppm")
     subprocess.run(["magick", "/tmp/s.ppm", f"/o/{rest[0]}.png"], check=True)
+elif verb == "cable":
+    qmp().ask("set_link", name="nic", up={"in": True, "out": False}[rest[0]])
 elif verb == "in":
     c = socket.socket(socket.AF_UNIX)
     c.settimeout(90)
