@@ -32,6 +32,7 @@ ok "nothing failed to start" 'systemctl --failed --no-legend; test -z "$(systemc
 $b key ret; sleep 2; $b shot 11-setup-next; $b key ret; sleep 2; $b shot 12-setup-network
 ok "all of that was without a network" '! ip -4 route | grep -q default && ! nmcli -t -f DEVICE,STATE device | grep -E "^e.*:connected$"'
 ok "the interface's own log is there" 'journalctl -b -q -t x27-tv --no-pager | grep .'
+ok "the interface never crashed" '! journalctl -b -q -t x27-tv -o cat --no-pager | grep -A1 "panicked at"'
 logs x27-tv-first
 pid=$($b in 'pgrep -o -u tv -x x27-htpc')
 $b cable in

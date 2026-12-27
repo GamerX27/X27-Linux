@@ -49,6 +49,8 @@ modules:
   # and fonts for most scripts. Added here:
   # - gamescope: the session, and Home moving between X27-HTPC and running apps. cage and
   #   wlr-randr take over on graphics without Vulkan.
+  # - libxkbcommon-x11: X27-HTPC crashes at once in gamescope without it. It loads this library
+  #   only when it runs, so no package or ldd asks for it.
   # - mpv-libs: playback. v4l-utils: cec-ctl, for TV remotes over HDMI-CEC.
   # - chromium: Patreon and other websites as TV apps. Fedora's build uses the system's ffmpeg,
   #   which here is negativo17's with all codecs. No Widevine, so no Netflix and the like.
@@ -59,6 +61,7 @@ modules:
         - gamescope
         - cage
         - wlr-randr
+        - libxkbcommon-x11
         - mpv-libs
         - v4l-utils
         - chromium
@@ -180,6 +183,10 @@ modules:
         RUN set -eu \
             && test -x /usr/bin/x27-htpc && test -x /usr/bin/x27-htpc-session && test -s /usr/lib/x27-htpc-commit \
             && ! ldd /usr/bin/x27-htpc | grep 'not found' \
+            && for l in libxkbcommon-x11.so.0 libxkbcommon.so.0 libX11.so.6 libX11-xcb.so.1 libXcursor.so.1 libXi.so.6 \
+                 libwayland-client.so.0 libwayland-egl.so.1 libEGL.so.1 libmpv.so.2; do \
+                 test -e "/usr/lib64/$l" || { echo "missing library: $l" >&2; exit 1; }; \
+               done \
             && for c in gamescope cage wlr-randr chromium-browser cec-ctl wpctl pw-dump nmcli bluetoothctl flatpak ffmpeg vainfo; do \
                  command -v "$c" >/dev/null || { echo "missing: $c" >&2; exit 1; }; \
                done \
